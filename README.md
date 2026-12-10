@@ -46,7 +46,7 @@ El mismo proyecto, en el mismo fork y el mismo Pull Request. Cada fase nueva lle
 | Fase | Tema | Enunciado | Carpeta | Fecha sugerida |
 |---|---|---|---|---|
 | F5 | Cancelar un turno y GolPark en el celular | `fases/FASE-5.md` | `backend/` y `frontend/` | dom 13 dic |
-| F6 | Los capitanes ingresan (login con JWT) | `fases/FASE-6.md` (se publica el 14 dic) | `backend/` y `frontend/` | dom 10 ene |
+| F6 | Los capitanes ingresan (login con JWT) | `fases/FASE-6.md` | `backend/` y `frontend/` | dom 10 ene |
 | F7 | Cada capitán, sus reservas | `fases/FASE-7.md` (se publica el 11 ene) | `backend/` y `frontend/` | dom 17 ene |
 | F8 | Entrega profesional del login | `fases/FASE-8.md` (se publica el 18 ene) | `backend/`, `frontend/` y `PROYECTO.md` | dom 24 ene |
 
