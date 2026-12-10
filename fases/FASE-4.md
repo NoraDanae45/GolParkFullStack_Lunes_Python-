@@ -1,6 +1,6 @@
 # Fase 4 · Entrega profesional
 
-**Entrega:** domingo 29 de noviembre de 2026 · 11:59 p. m. · **Se califica con:** `npm test -- F4`
+**Entrega:** martes 12 de enero de 2027 · 11:59 p. m. (plazo ampliado) · **Se califica con:** `npm test -- F4`
 
 ---
 

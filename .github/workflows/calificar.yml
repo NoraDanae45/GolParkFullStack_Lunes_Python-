@@ -106,15 +106,15 @@ jobs:
             const fs = require("fs");
             const { owner, repo } = context.repo;
             // Cada módulo tiene su propia nota: el Módulo 1 usa la etiqueta "Nota X.X" y su comentario;
-            // desde el Módulo 2, "Nota M2 X.X" y un comentario aparte. La nota de un módulo cerrado no se toca.
+            // desde el Módulo 2, "Nota M2 X.X" y un comentario aparte. Se califican todos los módulos
+            // cuya fecha límite no ha pasado; la nota de un módulo cerrado no se toca.
             const config = JSON.parse(fs.readFileSync(".github/calificacion.json", "utf8"));
-            const moduloActivo = config.moduloActivo || 1;
-            const modulo = (config.modulos || []).find((m) => m.numero === moduloActivo) || {};
-            const nombreModulo = modulo.nombre || `Módulo ${moduloActivo}`;
-            const fechaLimite = modulo.fechaLimite || config.fechaLimite;
-            const PREFIJO = moduloActivo === 1 ? "Nota " : `Nota M${moduloActivo} `;
-            const esDeEsteModulo = (nombre) => moduloActivo === 1 ? /^Nota \d/.test(nombre) : nombre.startsWith(PREFIJO);
-            const MARCADOR = moduloActivo === 1 ? "<!-- nota-automatica -->" : `<!-- nota-automatica-m${moduloActivo} -->`;
+            const modulos = config.modulos && config.modulos.length ? config.modulos : [{ numero: 1, nombre: "", fechaLimite: config.fechaLimite }];
+            const ahora = new Date();
+            const abiertos = modulos.filter((m) => !m.fechaLimite || ahora <= new Date(m.fechaLimite));
+            const prefijo = (n) => (n === 1 ? "Nota " : `Nota M${n} `);
+            const esDe = (n, nombre) => (n === 1 ? /^Nota \d/.test(nombre) : nombre.startsWith(prefijo(n)));
+            const marcador = (n) => (n === 1 ? "<!-- nota-automatica -->" : `<!-- nota-automatica-m${n} -->`);
             const REVISAR = "⚠️ Revisar";
             const FUERA_DE_PLAZO = "⏰ Fuera de plazo";
             const enlaceRun = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
@@ -134,22 +134,14 @@ jobs:
               return;
             }
 
-            // 2. Ejercicios del módulo activo y cantidad de tests: se leen de main (.github/calificacion.json), no del artefacto
-            const patronTest = new RegExp(config.patronTest, "gm");
-            const ejercicios = config.ejercicios.filter((ej) => (ej.modulo || 1) === moduloActivo).map((ej) => ({
-              id: ej.id,
-              titulo: ej.titulo,
-              total: (fs.readFileSync(ej.test, "utf8").match(patronTest) || []).length,
-            }));
-
-            // 2b. Fecha límite (opcional): después de esa hora los push ya no cambian la nota
-            if (fechaLimite && new Date() > new Date(fechaLimite)) {
-              const yaTieneNota = pr.labels.some((l) => esDeEsteModulo(l.name));
+            // 2. Fechas límite: si todos los módulos cerraron, los push ya no cambian ninguna nota
+            if (abiertos.length === 0) {
+              const yaTieneNota = pr.labels.some((l) => l.name.startsWith("Nota "));
               if (!yaTieneNota) {
                 await crearEtiqueta(FUERA_DE_PLAZO, "6e7781");
                 await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [FUERA_DE_PLAZO] });
               }
-              core.info(`PR #${pr.number}: push después de la fecha límite (${fechaLimite}); la nota no cambia.`);
+              core.info(`PR #${pr.number}: push después de la fecha límite; la nota no cambia.`);
               return;
             }
 
@@ -163,17 +155,6 @@ jobs:
             }
             const sinResultado = reportados.length === 0;
 
-            let pasados = 0, total = 0;
-            const filas = ejercicios.map((ej) => {
-              const r = reportados.find((x) => x && x.id === ej.id);
-              const p = r && Number.isInteger(r.pasados) ? Math.max(0, Math.min(r.pasados, ej.total)) : 0;
-              pasados += p;
-              total += ej.total;
-              const estado = p === ej.total ? "✅" : p > 0 ? "🟡" : "❌";
-              return `| ${estado} | ${ej.id} · ${ej.titulo} | ${p}/${ej.total} |`;
-            });
-            const nota = total ? Math.round((pasados / total) * 50) / 10 : 0;
-
             // 4. ¿El estudiante tocó archivos que no debía?
             const archivos = await github.paginate(github.rest.pulls.listFiles, {
               owner, repo, pull_number: pr.number, per_page: 100,
@@ -181,50 +162,72 @@ jobs:
             const protegidos = archivos
               .map((f) => f.filename)
               .filter((f) => config.protegidos.some((p) => (p.endsWith("/") ? f.startsWith(p) : f === p)));
-
-            // 5. Etiquetas: "Nota X.X" (y "⚠️ Revisar" si aplica)
-            const etiqueta = `${PREFIJO}${nota.toFixed(1)}`;
-            const color = nota >= 4 ? "2da44e" : nota >= 3 ? "d4a72c" : "cf222e";
-            await crearEtiqueta(etiqueta, color);
-            if (protegidos.length) await crearEtiqueta(REVISAR, "bf8700");
-
-            for (const { name } of pr.labels) {
-              const vieja = (esDeEsteModulo(name) && name !== etiqueta) || (name === REVISAR && !protegidos.length);
-              if (vieja) await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name });
-            }
-            await github.rest.issues.addLabels({
-              owner, repo, issue_number: pr.number,
-              labels: protegidos.length ? [etiqueta, REVISAR] : [etiqueta],
-            });
-
-            // 6. Comentario con el detalle (se edita el mismo en cada push)
             const avisoProtegidos = protegidos.length
               ? `\n> [!WARNING]\n> Modificaste archivos que no se deben tocar: ${protegidos.map((f) => "`" + f + "`").join(", ")}.\n> La profe revisará este PR manualmente.\n`
               : "";
             const avisoSinResultado = sinResultado
               ? "\n> [!CAUTION]\n> No se pudo calificar este push. Abre el enlace de abajo para ver qué pasó.\n"
               : "";
-            const cuerpo = [
-              MARCADOR,
-              `## 🎯 Nota ${nombreModulo}: ${nota.toFixed(1)} / 5.0`,
-              `Tests aprobados: **${pasados}/${total}**`,
-              avisoProtegidos + avisoSinResultado,
-              "| Estado | Ejercicio | Tests |",
-              "|---|---|---|",
-              ...filas,
-              "",
-              `🔎 [Ver qué falta por corregir](${enlaceRun})`,
-              "",
-              "_Cada vez que hagas `git push` a tu rama, esta nota se actualiza sola._",
-            ].join("\n");
-
             const comentarios = await github.paginate(github.rest.issues.listComments, {
               owner, repo, issue_number: pr.number, per_page: 100,
             });
-            const previo = comentarios.find((c) => c.user.type === "Bot" && c.body.includes(MARCADOR));
-            if (previo) {
-              await github.rest.issues.updateComment({ owner, repo, comment_id: previo.id, body: cuerpo });
-            } else {
-              await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: cuerpo });
+
+            // 5 y 6. Por cada módulo abierto: etiqueta y comentario (se edita el mismo en cada push)
+            const patronTest = new RegExp(config.patronTest, "gm");
+            const etiquetas = [];
+            for (const modulo of abiertos) {
+              const n = modulo.numero;
+              const ejercicios = config.ejercicios
+                .filter((ej) => (ej.modulo || 1) === n)
+                .map((ej) => ({ id: ej.id, titulo: ej.titulo, total: (fs.readFileSync(ej.test, "utf8").match(patronTest) || []).length }));
+              let pasados = 0, total = 0;
+              const filas = ejercicios.map((ej) => {
+                const r = reportados.find((x) => x && x.id === ej.id);
+                const p = r && Number.isInteger(r.pasados) ? Math.max(0, Math.min(r.pasados, ej.total)) : 0;
+                pasados += p;
+                total += ej.total;
+                const estado = p === ej.total ? "✅" : p > 0 ? "🟡" : "❌";
+                return `| ${estado} | ${ej.id} · ${ej.titulo} | ${p}/${ej.total} |`;
+              });
+              const nota = total ? Math.round((pasados / total) * 50) / 10 : 0;
+              const etiqueta = `${prefijo(n)}${nota.toFixed(1)}`;
+              await crearEtiqueta(etiqueta, nota >= 4 ? "2da44e" : nota >= 3 ? "d4a72c" : "cf222e");
+              for (const { name } of pr.labels) {
+                if (esDe(n, name) && name !== etiqueta) await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name });
+              }
+              etiquetas.push(etiqueta);
+
+              const cuerpo = [
+                marcador(n),
+                `## 🎯 Nota ${modulo.nombre || `Módulo ${n}`}: ${nota.toFixed(1)} / 5.0`,
+                `Tests aprobados: **${pasados}/${total}**`,
+                modulo.fechaLimite ? `Fecha límite: ${new Date(modulo.fechaLimite).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short" })}` : "",
+                avisoProtegidos + avisoSinResultado,
+                "| Estado | Ejercicio | Tests |",
+                "|---|---|---|",
+                ...filas,
+                "",
+                `🔎 [Ver qué falta por corregir](${enlaceRun})`,
+                "",
+                "_Cada vez que hagas `git push` a tu rama, esta nota se actualiza sola._",
+              ].join("\n");
+              const previo = comentarios.find((c) => c.user.type === "Bot" && c.body.includes(marcador(n)));
+              if (previo) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: previo.id, body: cuerpo });
+              } else {
+                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: cuerpo });
+              }
             }
-            core.info(`PR #${pr.number}: ${etiqueta}`);
+
+            // 7. "⚠️ Revisar" si tocó archivos protegidos; "⏰ Fuera de plazo" se quita porque ya tiene nota
+            if (protegidos.length) {
+              await crearEtiqueta(REVISAR, "bf8700");
+              etiquetas.push(REVISAR);
+            }
+            for (const { name } of pr.labels) {
+              if ((name === REVISAR && !protegidos.length) || name === FUERA_DE_PLAZO) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name });
+              }
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: etiquetas });
+            core.info(`PR #${pr.number}: ${etiquetas.join(", ")}`);

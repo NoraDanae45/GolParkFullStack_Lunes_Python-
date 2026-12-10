@@ -35,9 +35,9 @@ Cada fase tiene su enunciado completo en la carpeta `fases/`, con el correo del 
 | F1 | Componentes en React con Vite y Tailwind | `fases/FASE-1.md` | `frontend/` | dom 8 nov |
 | F2 | Formulario, validación y estado | `fases/FASE-2.md` | `frontend/` | dom 15 nov |
 | F3 | API con FastAPI, rutas y Axios | `fases/FASE-3.md` | `backend/` y `frontend/` | dom 22 nov |
-| F4 | Estructura profesional | `fases/FASE-4.md` | `frontend/` y `PROYECTO.md` | dom 29 nov |
+| F4 | Estructura profesional | `fases/FASE-4.md` | `frontend/` y `PROYECTO.md` | mar 12 ene |
 
-**Fecha límite del Módulo 1:** domingo 29 de noviembre de 2026 · 11:59 p. m. (cerrado: tu nota quedó en la etiqueta **Nota X.X**).
+**Fecha límite del Módulo 1:** martes 12 de enero de 2027 · 11:59 p. m. (plazo ampliado: cada `push` vuelve a actualizar tu etiqueta **Nota X.X**).
 
 ### Módulo 2 · Login con JWT
 
@@ -206,7 +206,7 @@ En el Módulo 2 aparece además una etiqueta **Nota M2 X.X** y un comentario nue
 
 ### Ojo con la fecha límite
 
-Después de la fecha límite de cada módulo (29 de noviembre para el Módulo 1 y 24 de enero para el Módulo 2, a las 11:59 p. m.), los `push` ya no cambian la nota de ese módulo. Si tu primera entrega llega después de esa hora, el PR queda con la etiqueta **⏰ Fuera de plazo**.
+Después de la fecha límite de cada módulo (12 de enero para el Módulo 1 y 24 de enero para el Módulo 2, a las 11:59 p. m.), los `push` ya no cambian la nota de ese módulo. Si tu primera entrega llega después de esa hora, el PR queda con la etiqueta **⏰ Fuera de plazo**.
 
 ---
 
