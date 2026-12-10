@@ -9,3 +9,7 @@ export async function listarReservas() {
     const respuesta = await cliente.get(`/reservas`);
     return respuesta.data;
 }
+
+export async function cancelarReserva(id) {
+    await cliente.delete(`/reservas/${id}`);
+}

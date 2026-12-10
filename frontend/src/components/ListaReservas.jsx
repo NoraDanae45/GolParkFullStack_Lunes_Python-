@@ -1,18 +1,24 @@
-function ListaReservas({ reservas }) {
+function ListaReservas({ reservas, onCancelar }) {
     return (
-        <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-4 text-xl font-bold">Mis reservas</h2>
-            {reservas.length === 0 ? (
-                <p>Aún no tienes reservas.</p>
-            ) : (
-                <ul className="list-disc pl-5">
-                    {reservas.map((reserva) => (
-                        <li key={reserva.id}>
-                            {reserva.cancha} · {reserva.hora} · {reserva.equipo}
-                        </li>
-                    ))}
-                </ul>
-            )}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {reservas.map((reserva) => (
+                <article
+                    key={reserva.id}
+                    className="rounded-lg border border-slate-200 p-4"
+                >
+                    <h3 className="font-bold">{reserva.equipo}</h3>
+                    <p className="text-sm text-slate-600">
+                        {reserva.cancha} - {reserva.hora}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => onCancelar(reserva.id)}
+                        className="mt-3 rounded bg-red-600 px-3 py-1 text-white"
+                    >
+                        Cancelar
+                    </button>
+                </article>
+            ))}
         </section>
     );
 }

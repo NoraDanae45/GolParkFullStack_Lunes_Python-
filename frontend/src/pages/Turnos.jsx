@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import ListaTurnos from "../components/ListaTurnos.jsx";
 import { listarTurnos } from "../services/turnosService.js";
 import { mensajeDeError } from "../utils/errores.js";
@@ -6,6 +7,7 @@ import { mensajeDeError } from "../utils/errores.js";
 function Turnos() {
     const [turnos, setTurnos] = useState(null);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function cargarTurnos() {
@@ -29,7 +31,10 @@ function Turnos() {
     return (
         <div>
             <h2 className="mb-4 text-xl font-bold">Turnos de hoy</h2>
-            <ListaTurnos turnos={turnos} />
+            <ListaTurnos
+                turnos={turnos}
+                onReservar={(id) => navigate(`/turnos/${id}`)}
+            />
         </div>
     );
 }

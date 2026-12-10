@@ -6,9 +6,9 @@ function turnoEnlace({ isActive }) {
 
 function Encabezado() {
   return (
-    <header className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
+    <header className="flex flex-col items-start justify-between gap-4 bg-slate-900 px-6 py-4 text-white sm:flex-row sm:items-center">
       <h1 className="text-2xl font-bold">GolPark</h1>
-      <nav className="flex gap-4 text-sm">
+      <nav className="flex flex-wrap gap-4 text-sm">
         <NavLink to="/" end className={turnoEnlace}>Inicio</NavLink>
         <NavLink to="/turnos" className={turnoEnlace}>Turnos</NavLink>
         <NavLink to="/mis-reservas" className={turnoEnlace}>Mis reservas</NavLink>
