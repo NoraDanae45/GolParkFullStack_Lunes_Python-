@@ -1,8 +1,8 @@
 // Adaptador de calificación de GolPark: corre las pruebas de cada fase y calcula la nota (0.0 a 5.0).
 // Frontend y maqueta con Vitest; backend con pytest. La lista de fases sale de .github/calificacion.json
-// Uso local:   npm test          → todas las fases
-//              npm test -- F2    → solo la Fase 2
-//              npm test -- F3    → las dos partes de la Fase 3 (API y rutas)
+// Uso local:   npm test          → las fases del módulo activo (las que cuentan para la nota)
+//              npm test -- F5    → solo la Fase 5 (sus dos partes, API y web)
+//              npm test -- M1    → todas las fases del Módulo 1 (solo para mirar)
 // En GitHub Actions además genera resultado.json y el resumen del run.
 
 import fs from "node:fs";
@@ -18,6 +18,9 @@ const TIEMPO_POR_TEST_MS = 15000;
 const MAX_FALLOS_EN_CONSOLA = 2;
 const EN_GITHUB = process.env.GITHUB_ACTIONS === "true";
 const VITEST = path.join(RAIZ, "node_modules", "vitest", "vitest.mjs");
+const MODULO_ACTIVO = CONFIG.moduloActivo || null;
+const moduloDe = (ejercicio) => ejercicio.modulo || 1;
+const nombreModulo = (numero) => ((CONFIG.modulos || []).find((m) => m.numero === numero) || {}).nombre || `Módulo ${numero}`;
 
 function nombresDeTests(rutaTest) {
   const codigo = fs.readFileSync(path.join(RAIZ, rutaTest), "utf8");
@@ -211,7 +214,7 @@ function icono(r) {
 }
 
 function imprimirEnConsola(resultados, resumen) {
-  console.log(`\n${CONFIG.curso} · Resultados de tu proyecto\n`);
+  console.log(`\n${CONFIG.curso} · ${resumen.titulo} · Resultados de tu proyecto\n`);
   for (const r of resultados) {
     console.log(`${icono(r)} ${r.id.padEnd(7)} ${r.titulo.padEnd(24)} ${r.pasados}/${r.total} pruebas`);
     if (r.aviso) console.log(`     ⚠️  ${r.aviso}`);
@@ -237,7 +240,7 @@ function escribirResumenGithub(resultados, resumen) {
       return `**${r.titulo}**\n${items.join("\n")}`;
     });
   const markdown = [
-    `## 🎯 Nota: ${resumen.nota.toFixed(1)} / 5.0`,
+    `## 🎯 Nota ${resumen.titulo}: ${resumen.nota.toFixed(1)} / 5.0`,
     `Pruebas aprobadas: **${resumen.pasados}/${resumen.total}**`,
     "",
     "| Estado | Fase | Pruebas |",
@@ -257,16 +260,32 @@ if (!fs.existsSync(VITEST)) {
 }
 
 const filtro = (process.argv[2] || "").toUpperCase();
-const ejercicios = CONFIG.ejercicios.filter((e) => !filtro || e.id === filtro || e.id.startsWith(filtro + "-"));
+const porModulo = filtro.match(/^M(\d+)$/);
+let ejercicios;
+let titulo;
+if (porModulo) {
+  ejercicios = CONFIG.ejercicios.filter((e) => moduloDe(e) === Number(porModulo[1]));
+  titulo = nombreModulo(Number(porModulo[1]));
+} else if (filtro) {
+  ejercicios = CONFIG.ejercicios.filter((e) => e.id === filtro || e.id.startsWith(filtro + "-"));
+  titulo = ejercicios.length ? nombreModulo(moduloDe(ejercicios[0])) : "";
+} else {
+  // En GitHub se califican todos los módulos que siguen abiertos (fecha límite sin pasar),
+  // para que cada uno actualice su propia nota. En tu computador, solo el módulo activo.
+  const abiertos = (CONFIG.modulos || []).filter((m) => !m.fechaLimite || new Date() <= new Date(m.fechaLimite)).map((m) => m.numero);
+  const activos = EN_GITHUB && abiertos.length ? abiertos : MODULO_ACTIVO ? [MODULO_ACTIVO] : null;
+  ejercicios = CONFIG.ejercicios.filter((e) => !activos || activos.includes(moduloDe(e)));
+  titulo = activos ? activos.map(nombreModulo).join(" + ") : "Proyecto";
+}
 
 if (ejercicios.length === 0) {
-  const ids = CONFIG.ejercicios.map((e) => e.id).join(", ");
+  const ids = [...CONFIG.ejercicios.map((e) => e.id), ...(CONFIG.modulos || []).map((m) => `M${m.numero}`)].join(", ");
   console.log(`No encontré la fase "${process.argv[2]}". Las disponibles son: ${ids}`);
   process.exit(1);
 }
 
 const resultados = ejercicios.map(correrEjercicio);
-const resumen = calcularNota(resultados);
+const resumen = { ...calcularNota(resultados), titulo };
 
 imprimirEnConsola(resultados, resumen);
 if (EN_GITHUB) escribirResumenGithub(resultados, resumen);

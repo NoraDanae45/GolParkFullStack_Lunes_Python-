@@ -1,6 +1,18 @@
 {
-  "curso": "⚽ GolPark · Python Full Stack · Módulo 1",
-  "fechaLimite": "2026-11-29T23:59:00-05:00",
+  "curso": "⚽ GolPark · Python Full Stack",
+  "moduloActivo": 2,
+  "modulos": [
+    {
+      "numero": 1,
+      "nombre": "Módulo 1 · React, FastAPI y Axios",
+      "fechaLimite": "2027-01-12T23:59:00-05:00"
+    },
+    {
+      "numero": 2,
+      "nombre": "Módulo 2 · Login con JWT",
+      "fechaLimite": "2027-01-24T23:59:00-05:00"
+    }
+  ],
   "patronTest": "^(test\\(|def test_)",
   "entregables": [
     "maqueta/",
@@ -22,39 +34,73 @@
   "ejercicios": [
     {
       "id": "F0",
+      "modulo": 1,
       "titulo": "Fase 0 · Maqueta",
       "runner": "vitest",
       "test": "tests/web/fase0-maqueta.test.js"
     },
     {
       "id": "F1",
+      "modulo": 1,
       "titulo": "Fase 1 · React",
       "runner": "vitest",
       "test": "tests/web/fase1-react.test.jsx"
     },
     {
       "id": "F2",
+      "modulo": 1,
       "titulo": "Fase 2 · Formulario",
       "runner": "vitest",
       "test": "tests/web/fase2-formulario.test.jsx"
     },
     {
       "id": "F3-API",
+      "modulo": 1,
       "titulo": "Fase 3 · API FastAPI",
       "runner": "pytest",
       "test": "tests/api/test_fase3_api.py"
     },
     {
       "id": "F3-WEB",
+      "modulo": 1,
       "titulo": "Fase 3 · Rutas y Axios",
       "runner": "vitest",
       "test": "tests/web/fase3-rutas.test.jsx"
     },
     {
       "id": "F4",
+      "modulo": 1,
       "titulo": "Fase 4 · Profesional",
       "runner": "vitest",
       "test": "tests/web/fase4-profesional.test.jsx"
+    },
+    {
+      "id": "F5-API",
+      "modulo": 2,
+      "titulo": "Fase 5 · Cancelar (API)",
+      "runner": "pytest",
+      "test": "tests/api/test_fase5_api.py"
+    },
+    {
+      "id": "F5-WEB",
+      "modulo": 2,
+      "titulo": "Fase 5 · Cancelar y celular",
+      "runner": "vitest",
+      "test": "tests/web/fase5-cancelar.test.jsx"
+    },
+    {
+      "id": "F6-API",
+      "modulo": 2,
+      "titulo": "Fase 6 · Login con JWT (API)",
+      "runner": "pytest",
+      "test": "tests/api/test_fase6_api.py"
+    },
+    {
+      "id": "F6-WEB",
+      "modulo": 2,
+      "titulo": "Fase 6 · Sesión en React",
+      "runner": "vitest",
+      "test": "tests/web/fase6-login.test.jsx"
     }
   ]
 }

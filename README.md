@@ -1,4 +1,4 @@
-# ⚽ GolPark · Proyecto calificable del Módulo 1
+# ⚽ GolPark · Proyecto calificable de los Módulos 1 y 2
 
 ### Python Full Stack Developer · Dev Senior
 
@@ -35,11 +35,24 @@ Cada fase tiene su enunciado completo en la carpeta `fases/`, con el correo del 
 | F1 | Componentes en React con Vite y Tailwind | `fases/FASE-1.md` | `frontend/` | dom 8 nov |
 | F2 | Formulario, validación y estado | `fases/FASE-2.md` | `frontend/` | dom 15 nov |
 | F3 | API con FastAPI, rutas y Axios | `fases/FASE-3.md` | `backend/` y `frontend/` | dom 22 nov |
-| F4 | Estructura profesional | `fases/FASE-4.md` | `frontend/` y `PROYECTO.md` | dom 29 nov |
+| F4 | Estructura profesional | `fases/FASE-4.md` | `frontend/` y `PROYECTO.md` | mar 12 ene |
 
-**Fecha límite de todo el proyecto:** domingo 29 de noviembre de 2026 · 11:59 p. m.
+**Fecha límite del Módulo 1:** martes 12 de enero de 2027 · 11:59 p. m. (plazo ampliado: cada `push` vuelve a actualizar tu etiqueta **Nota X.X**).
 
-La nota sale de **todas** las pruebas juntas (son 65). Las fechas de cada fase son para que no se te acumule el trabajo: si vas al día, tu nota sube cada semana.
+### Módulo 2 · Login con JWT
+
+El mismo proyecto, en el mismo fork y el mismo Pull Request. Cada fase nueva llega a tu fork con **Sync fork → Update branch** y luego `git pull`.
+
+| Fase | Tema | Enunciado | Carpeta | Fecha sugerida |
+|---|---|---|---|---|
+| F5 | Cancelar un turno y GolPark en el celular | `fases/FASE-5.md` | `backend/` y `frontend/` | dom 13 dic |
+| F6 | Los capitanes ingresan (login con JWT) | `fases/FASE-6.md` | `backend/` y `frontend/` | dom 10 ene |
+| F7 | Cada capitán, sus reservas | `fases/FASE-7.md` (se publica el 11 ene) | `backend/` y `frontend/` | dom 17 ene |
+| F8 | Entrega profesional del login | `fases/FASE-8.md` (se publica el 18 ene) | `backend/`, `frontend/` y `PROYECTO.md` | dom 24 ene |
+
+**Fecha límite del Módulo 2:** domingo 24 de enero de 2027 · 11:59 p. m.
+
+Cada módulo tiene **su propia nota**: la del Módulo 2 sale de las pruebas de las Fases 5 a 8, en la etiqueta **Nota M2 X.X** y en un comentario aparte. Las fechas de cada fase son para que no se te acumule el trabajo: si vas al día, tu nota sube cada semana.
 
 ---
 
@@ -115,7 +128,7 @@ export default function Saludo() {
 
 ## 6. Paso 4 · Probar tu nota en tu computador
 
-### Todas las fases
+### Las fases del módulo actual (tu nota)
 
 ```bash
 npm test
@@ -124,10 +137,16 @@ npm test
 ### Solo una fase
 
 ```bash
-npm test -- F2
+npm test -- F5
 ```
 
-`npm test -- F3` corre las dos partes de la Fase 3 (`F3-API` y `F3-WEB`).
+`npm test -- F5` corre las dos partes de la Fase 5 (`F5-API` y `F5-WEB`). Igual con la Fase 3 y las siguientes.
+
+### Todo el Módulo 1 (solo para mirar)
+
+```bash
+npm test -- M1
+```
 
 ### Cómo leer el resultado
 
@@ -155,7 +174,7 @@ Haz al menos un commit por fase, con un mensaje que diga qué hiciste.
 
 ---
 
-## 8. Paso 6 · Pull Request (solo UNO en todo el módulo)
+## 8. Paso 6 · Pull Request (solo UNO para los dos módulos)
 
 ### Qué es
 
@@ -169,7 +188,7 @@ Haz al menos un commit por fase, con un mensaje que diga qué hiciste.
 3. **Título: tu nombre completo.**
 4. Haz clic en **Create pull request**.
 
-Ábrelo en la Fase 0 y déjalo abierto todo el módulo. Cada `git push` lo actualiza solo: **no abras otro**.
+Ábrelo en la Fase 0 y déjalo abierto en los dos módulos. Cada `git push` lo actualiza solo: **no abras otro**.
 
 ---
 
@@ -183,9 +202,11 @@ En tu Pull Request, a los pocos minutos, aparece:
 
 Para subir la nota, corrige, prueba con `npm test` y haz `git push`. El comentario se actualiza solo.
 
+En el Módulo 2 aparece además una etiqueta **Nota M2 X.X** y un comentario nuevo con la tabla de las Fases 5 a 8. El comentario y la etiqueta del Módulo 1 se quedan como estaban.
+
 ### Ojo con la fecha límite
 
-Después del domingo 29 de noviembre a las 11:59 p. m., los `push` ya no cambian la nota. Si tu primera entrega llega después de esa hora, el PR queda con la etiqueta **⏰ Fuera de plazo**.
+Después de la fecha límite de cada módulo (12 de enero para el Módulo 1 y 24 de enero para el Módulo 2, a las 11:59 p. m.), los `push` ya no cambian la nota de ese módulo. Si tu primera entrega llega después de esa hora, el PR queda con la etiqueta **⏰ Fuera de plazo**.
 
 ---
 
@@ -243,6 +264,10 @@ Git no sabe quién eres. Configúralo una vez:
 git config --global user.name "Tu Nombre"
 git config --global user.email "tu-correo@ejemplo.com"
 ```
+
+### No me aparece la fase nueva en `fases/`
+
+Tu fork no se ha actualizado. En GitHub, en tu fork: **Sync fork → Update branch**. Luego, en tu computador, `git pull`.
 
 ### Error 403 al hacer `git push`
 

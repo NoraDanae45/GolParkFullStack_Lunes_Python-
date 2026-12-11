@@ -55,7 +55,8 @@ export async function funcion(ruta, nombre) {
 }
 
 // ------------------------------------------------------------
-// Servidor falso de GolPark (responde como la API de la Fase 3)
+// Servidor falso de GolPark (responde como la API de la Fase 3, desde la Fase 5 también cancela
+// y desde la Fase 6 tiene login: POST /auth/token con formulario y GET /auth/yo con el token)
 // ------------------------------------------------------------
 const TURNOS = [
   { id: 1, cancha: "Cancha 1", hora: "6:00 p. m.", precio: 120000, disponible: true },
@@ -66,6 +67,11 @@ const TURNOS = [
   { id: 6, cancha: "Cancha 2", hora: "9:00 p. m.", precio: 140000, disponible: true },
 ];
 
+const USUARIOS = [
+  { id: 1, nombre: "Laura Pérez", correo: "laura@golpark.co", contrasena: "Cancha2026", token: "token-de-laura" },
+  { id: 2, nombre: "Andrés Mora", correo: "andres@golpark.co", contrasena: "Gol2026", token: "token-de-andres" },
+];
+
 let servidor;
 
 export function servidorFalso(opciones = {}) {
@@ -73,9 +79,10 @@ export function servidorFalso(opciones = {}) {
     apagado: Boolean(opciones.apagado),
     conflicto: Boolean(opciones.conflicto),
     turnos: structuredClone(TURNOS),
-    reservas: [],
+    reservas: structuredClone(opciones.reservas || []),
     peticiones: [],
   };
+  servidor.siguienteId = servidor.reservas.reduce((mayor, r) => Math.max(mayor, r.id), 0) + 1;
   return servidor;
 }
 
@@ -85,6 +92,22 @@ function urlCompleta(config) {
   const url = config.url || "";
   if (/^https?:\/\//.test(url) || !config.baseURL) return url;
   return config.baseURL.replace(/\/+$/, "") + "/" + url.replace(/^\/+/, "");
+}
+
+function leerCuerpo(config) {
+  if (typeof config.data !== "string") return { cuerpo: config.data, formulario: config.data instanceof URLSearchParams };
+  try {
+    return { cuerpo: JSON.parse(config.data), formulario: false };
+  } catch {
+    return { cuerpo: Object.fromEntries(new URLSearchParams(config.data)), formulario: true };
+  }
+}
+
+function leerCabecera(config, nombre) {
+  const cabeceras = config.headers || {};
+  if (typeof cabeceras.get === "function") return cabeceras.get(nombre) || "";
+  const llave = Object.keys(cabeceras).find((k) => k.toLowerCase() === nombre.toLowerCase());
+  return llave ? String(cabeceras[llave]) : "";
 }
 
 function responder(config, status, data) {
@@ -99,14 +122,29 @@ export async function manejarPeticion(config) {
   await new Promise((resolver) => setTimeout(resolver, 10));
   const metodo = (config.method || "get").toUpperCase();
   const url = urlCompleta(config);
-  const cuerpo = typeof config.data === "string" ? JSON.parse(config.data) : config.data;
-  servidor.peticiones.push({ metodo, url, cuerpo });
+  const { cuerpo: leido, formulario } = leerCuerpo(config);
+  const cuerpo = leido instanceof URLSearchParams ? Object.fromEntries(leido) : leido;
+  const autorizacion = leerCabecera(config, "Authorization");
+  servidor.peticiones.push({ metodo, url, cuerpo, formulario, autorizacion });
 
   if (servidor.apagado) throw new AxiosError("Network Error", "ERR_NETWORK", config, {});
 
   const BASE = "http://localhost:8000";
   if (!url.startsWith(BASE)) return responder(config, 404, { detail: "Not Found" });
   const ruta = url.slice(BASE.length).split("?")[0].replace(/\/+$/, "");
+
+  if (metodo === "POST" && ruta === "/auth/token") {
+    if (!formulario) return responder(config, 422, { detail: "Field required" });
+    const usuario = USUARIOS.find((u) => u.correo === cuerpo.username && u.contrasena === cuerpo.password);
+    if (!usuario) return responder(config, 401, { detail: "Correo o contraseña incorrectos." });
+    return responder(config, 200, { access_token: usuario.token, token_type: "bearer" });
+  }
+
+  if (metodo === "GET" && ruta === "/auth/yo") {
+    const usuario = USUARIOS.find((u) => autorizacion === `Bearer ${u.token}`);
+    if (!usuario) return responder(config, 401, { detail: "No pudimos validar tu sesión." });
+    return responder(config, 200, { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo });
+  }
 
   if (metodo === "GET" && ruta === "/turnos") return responder(config, 200, servidor.turnos);
 
@@ -126,7 +164,7 @@ export async function manejarPeticion(config) {
     }
     turno.disponible = false;
     const reserva = {
-      id: servidor.reservas.length + 1,
+      id: servidor.siguienteId++,
       turno_id: turno.id,
       equipo: cuerpo.equipo,
       celular: cuerpo.celular,
@@ -135,6 +173,16 @@ export async function manejarPeticion(config) {
     };
     servidor.reservas.push(reserva);
     return responder(config, 201, reserva);
+  }
+
+  const unaReserva = ruta.match(/^\/reservas\/(\w+)$/);
+  if (metodo === "DELETE" && unaReserva) {
+    const posicion = servidor.reservas.findIndex((r) => String(r.id) === unaReserva[1]);
+    if (posicion === -1) return responder(config, 404, { detail: "Esa reserva no existe." });
+    const [reserva] = servidor.reservas.splice(posicion, 1);
+    const turno = servidor.turnos.find((t) => t.id === reserva.turno_id);
+    if (turno) turno.disponible = true;
+    return responder(config, 204, "");
   }
 
   return responder(config, 404, { detail: "Not Found" });

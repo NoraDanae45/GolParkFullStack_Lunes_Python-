@@ -40,3 +40,20 @@ def api():
     datos.reservas.clear()
     with TestClient(app) as cliente:
         yield cliente
+
+
+# Desde el Módulo 2: si el backend ya tiene login (Fase 6), entra como Laura y manda el token.
+# Así las pruebas de una fase siguen pasando cuando una fase posterior protege los endpoints.
+USUARIO_DE_PRUEBA = {"username": "laura@golpark.co", "password": "Cancha2026"}
+
+
+@pytest.fixture
+def api_sesion(api):
+    rutas = {getattr(ruta, "path", "") for ruta in api.app.routes}
+    if "/auth/token" in rutas:
+        respuesta = api.post("/auth/token", data=USUARIO_DE_PRUEBA)
+        if respuesta.status_code == 200:
+            token = respuesta.json().get("access_token")
+            if token:
+                api.headers["Authorization"] = f"Bearer {token}"
+    return api
