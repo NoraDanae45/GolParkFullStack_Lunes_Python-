@@ -87,6 +87,20 @@
       "titulo": "Fase 5 · Cancelar y celular",
       "runner": "vitest",
       "test": "tests/web/fase5-cancelar.test.jsx"
+    },
+    {
+      "id": "F6-API",
+      "modulo": 2,
+      "titulo": "Fase 6 · Login con JWT (API)",
+      "runner": "pytest",
+      "test": "tests/api/test_fase6_api.py"
+    },
+    {
+      "id": "F6-WEB",
+      "modulo": 2,
+      "titulo": "Fase 6 · Sesión en React",
+      "runner": "vitest",
+      "test": "tests/web/fase6-login.test.jsx"
     }
   ]
 }
